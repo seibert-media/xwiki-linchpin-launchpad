@@ -1,0 +1,23 @@
+{{velocity}}
+#set($app = "$!{request.app}")
+#set($back = "$!{request.back}")
+#if($app != '')
+  #set($userDoc = $xwiki.getDocument($xcontext.userReference))
+  #set($found = false)
+  #foreach($o in $userDoc.getObjects('Launchpad.Code.FavoriteClass'))
+    #if("$!{o.getProperty('appTitle').value}" == $app && !$found)
+      #set($discard = $userDoc.removeObject($o))
+      #set($found = true)
+    #end
+  #end
+  #if(!$found)
+    #set($newObj = $userDoc.newObject('Launchpad.Code.FavoriteClass'))
+    #set($discard = $newObj.set('appTitle', $app))
+  #end
+  #set($discard = $userDoc.save('favourite toggled from the launchpad spike'))
+#end
+#if($back != '')
+  $response.sendRedirect($back)
+#end
+{{/velocity}}
+

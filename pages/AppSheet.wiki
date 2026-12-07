@@ -1,0 +1,68 @@
+{{velocity}}
+#set($discard = $doc.use('Launchpad.Code.AppClass'))
+#set($discard = $xwiki.ssx.use('Launchpad.Code.StyleSheet'))
+#set($discard = $xwiki.jsx.use('Launchpad.Code.FormScript'))
+#set($obj = $doc.getObject('Launchpad.Code.AppClass'))
+#set($editing = ($xcontext.action == 'edit' || $xcontext.action == 'inline' || $xcontext.action == 'save'))
+#if($obj && !$editing)
+#set($title = "$!{obj.getValue('title')}")
+#set($url = "$!{obj.getValue('url')}")
+#set($desc = "$!{obj.getValue('description')}")
+#set($icon = "$!{obj.getValue('icon')}")
+#set($label = "$!{obj.getValue('label')}")
+
+{{html}}
+<div class="lp-grid"><div class="lp-tile">
+<div class="lp-icon">#if($icon != '' && $doc.getAttachment($icon))<img src="$doc.getAttachmentURL($icon, 'download', 'width=64&height=64&keepAspectRatio=true')" alt="" />#elseif($icon != '')$escapetool.xml($icon)#elseif($title != '')$escapetool.xml($title.substring(0,1))#else?#end</div>
+<div class="lp-body"><a class="lp-title" href="$escapetool.xml($url)">$escapetool.xml($title)</a><div class="lp-desc">$escapetool.xml($desc)</div>#if($label != '')<span class="lp-label">$escapetool.xml($label)</span>#end</div>
+</div></div>
+{{/html}}
+
+#end
+#if($xcontext.action == 'edit' && "$!{request.xvalidate}" == '1')
+{{error}}$services.localization.render('launchpad.validation.url'){{/error}}
+#end
+
+#if($editing)
+{{html}}<span id="lp-form-i18n" data-url="$escapetool.xml($services.localization.render('launchpad.validation.url'))" data-title="$escapetool.xml($services.localization.render('launchpad.validation.title'))"></span>{{/html}}
+#end
+
+{{html wiki="true"}}
+(% class="xform" %)
+(((
+#foreach($p in ['title','url','description','icon','category','label','visibleGroups','mandatory','recommended','recommendedFor'])
+  ; <label#if($editing) for="Launchpad.Code.AppClass_0_$p"#end>$escapetool.xml($doc.displayPrettyName($p, false, false))</label>
+#if($p == 'icon' && !$editing && $obj && "$!{obj.getValue('icon')}" != '' && $doc.getAttachment($obj.getValue('icon')))
+  : <img class="lp-icon-preview" src="$doc.getAttachmentURL($obj.getValue('icon'), 'download', 'width=64&height=64&keepAspectRatio=true')" alt="" /> $escapetool.xml($obj.getValue('icon'))
+#elseif($p == 'icon' && $editing)
+  : $doc.display($p)
+#if($doc.attachmentList.size() > 0)
+#set($names = [])
+#foreach($att in $doc.attachmentList)#set($discard = $names.add($att.filename))#end
+    <span class="xHint">File name of an attachment of this page. Attached: $escapetool.xml($stringtool.join($names, ', ')). Text or an emoji works too.</span>
+#else
+    <span class="xHint">File name of an attachment of this page: attach an image via the Attachments tab or drop it into the Description editor, then enter its name. Text or an emoji works too.</span>
+#end
+#elseif($p == 'url' && $editing)
+  : $doc.display($p)
+    <span class="xHint">$services.localization.render('launchpad.validation.url').replace('://', ':~/~/')</span>
+#elseif($p == 'recommendedFor' && $editing)
+  : $doc.display($p)
+    <span class="xHint">$services.localization.render('launchpad.recommendedFor.hint')</span>
+#else
+  : $doc.display($p)
+#end
+#end
+#if(!$editing && $obj && "$!{obj.getValue('linkStatus')}" != '')
+  ; <label>$escapetool.xml($doc.displayPrettyName('linkStatus', false, false))</label>
+  : $escapetool.xml($obj.getValue('linkStatus'))
+#end
+#if($editing)<input type="hidden" name="xvalidate" value="1" />#end
+)))
+{{/html}}
+
+{{/velocity}}
+
+
+
+

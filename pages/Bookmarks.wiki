@@ -1,0 +1,28 @@
+{{velocity}}
+#set($recordNames = $services.query.xwql("select distinct doc.fullName from Document doc, doc.object(Launchpad.Code.AppClass) as app where doc.fullName <> 'Launchpad.Code.AppTemplate' order by doc.fullName").execute())
+#set($discard = $response.setContentType('text/html; charset=UTF-8'))
+#set($discard = $response.setHeader('Content-Disposition', 'attachment; filename="launchpad-bookmarks.html"'))
+{{html clean="false"}}
+<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks</H1>
+<DL><p>
+<DT><H3>Launchpad</H3>
+<DL><p>
+#foreach($recordName in $recordNames)
+#set($recordDoc = $xwiki.getDocument($recordName))
+#if($recordDoc)
+#foreach($o in $recordDoc.getObjects('Launchpad.Code.AppClass'))
+#set($t = "$!{o.getValue('title')}")
+#set($u = "$!{o.getValue('url')}")
+#if($u != '')<DT><A HREF="$escapetool.xml($u)">$escapetool.xml($t)</A>
+#end
+#end
+#end
+#end
+</DL><p>
+</DL><p>
+{{/html}}
+{{/velocity}}
+

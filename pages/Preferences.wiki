@@ -1,0 +1,27 @@
+{{velocity}}
+#if($xcontext.user == 'XWiki.XWikiGuest')
+{{warning}}$services.localization.render('launchpad.loginrequired'){{/warning}}
+#else
+#set($userDoc = $xwiki.getDocument($xcontext.userReference))
+#set($prefs = $userDoc.getObject('Launchpad.Code.UserPrefsClass', true))
+#if($request.getMethod() == 'POST' && $services.csrf.isTokenValid($request.form_token))
+#set($discard = $prefs.set('department', "$!{request.department}"))
+#set($discard = $userDoc.save('Launchpad preferences'))
+#if("$!{request.xredirect}" != '')$response.sendRedirect($request.xredirect)#end
+{{info}}$services.localization.render('launchpad.preferences.saved'){{/info}}
+#end
+#set($department = "$!{prefs.getValue('department')}")
+{{html}}
+<form method="post" action="$xwiki.getURL('Launchpad.Preferences')" class="xform lp-prefs">
+<input type="hidden" name="form_token" value="$services.csrf.token" />
+<input type="hidden" name="xredirect" value="$!{escapetool.xml($request.xredirect)}" />
+<dl>
+<dt><label for="lp-department">$services.localization.render('launchpad.department')</label></dt>
+<dd><input id="lp-department" type="text" name="department" value="$escapetool.xml($department)" /><span class="xHint">$services.localization.render('launchpad.department.hint')</span></dd>
+</dl>
+<button type="submit" class="btn btn-primary">$services.localization.render('launchpad.save')</button>
+</form>
+{{/html}}
+#end
+{{/velocity}}
+

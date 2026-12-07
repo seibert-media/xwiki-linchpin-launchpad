@@ -1,0 +1,39 @@
+{{velocity}}
+#set($jobDoc = $xwiki.getDocument('Launchpad.Code.LinkCheckJob'))
+#set($job = $jobDoc.getObject('XWiki.SchedulerJobClass'))
+#set($isAdmin = $xwiki.hasAccessLevel('edit', $xcontext.user, 'Launchpad.WebHome'))
+#if($isAdmin && $job)
+#if($request.getMethod() == 'POST' && $services.csrf.isTokenValid($request.form_token))
+#if($request.do == 'schedule')
+#set($discard = $job.set('contextUser', $xcontext.user))
+#set($discard = $jobDoc.save('Link check scheduled'))
+#set($discard = $xwiki.scheduler.scheduleJob($job))
+#elseif($request.do == 'unschedule')
+#set($discard = $xwiki.scheduler.unscheduleJob($job))
+#elseif($request.do == 'trigger')
+#set($discard = $xwiki.scheduler.triggerJob($job))
+#end
+#if("$!{request.xredirect}" != '')$response.sendRedirect($request.xredirect)#end
+#end
+#set($status = $xwiki.scheduler.getJobStatus($job).value)
+#set($redirect = '')
+#if($xcontext.action == 'admin')#set($redirect = $xwiki.getURL('XWiki.XWikiPreferences', 'admin', 'editor=globaladmin&section=Launchpad'))#end
+{{html}}
+<form method="post" action="$jobDoc.getURL('view')" class="lp-linkcheck">
+<input type="hidden" name="form_token" value="$services.csrf.token" />
+<input type="hidden" name="xredirect" value="$escapetool.xml($redirect)" />
+<p><strong>$services.localization.render('launchpad.linkcheck')</strong>: $services.localization.render('launchpad.linkcheck.status') <code>$escapetool.xml($status)</code>, cron <code>$escapetool.xml($job.getValue('cron'))</code>
+#if("$!{job.getValue('contextUser')}" != ''), $services.localization.render('launchpad.linkcheck.runsas') $escapetool.xml($job.getValue('contextUser'))#end</p>
+<p>
+#if($status == 'Normal')
+<button name="do" value="trigger" class="btn btn-default">$services.localization.render('launchpad.linkcheck.runnow')</button>
+<button name="do" value="unschedule" class="btn btn-default">$services.localization.render('launchpad.linkcheck.unschedule')</button>
+#else
+<button name="do" value="schedule" class="btn btn-primary">$services.localization.render('launchpad.linkcheck.schedule')</button>
+#end
+</p>
+</form>
+{{/html}}
+#end
+{{/velocity}}
+

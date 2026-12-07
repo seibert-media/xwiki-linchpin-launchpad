@@ -1,0 +1,1 @@
+{{velocity}}#set($tilesFilter = "$!{xcontext.macro.params.filter}")#set($tilesCategory = "$!{xcontext.macro.params.category}"){{/velocity}}{{include reference="Launchpad.Code.Tiles" /}}

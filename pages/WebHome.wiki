@@ -1,0 +1,49 @@
+{{velocity}}
+#set($tilesQuery = "$!{request.q}")
+#set($tilesCategory = "$!{request.category}")
+#set($tilesFilter = "$!{request.filter}")
+#set($config = $xwiki.getDocument('Launchpad.Code.Config'))
+#set($isAdmin = $xwiki.hasAccessLevel('edit', $xcontext.user, 'Launchpad.WebHome'))
+#set($allowSuggestions = ("$!{config.getValue('allowSuggestions')}" == '1'))
+
+{{html}}
+<form class="lp-search" action="" method="get">
+  <input type="text" name="q" value="$!{escapetool.xml($request.q)}" placeholder="$services.localization.render('launchpad.search')" />
+  <input type="hidden" name="category" value="$!{escapetool.xml($request.category)}" />
+  <button type="submit">$services.localization.render('launchpad.search')</button>
+</form>
+<div class="lp-filters">
+  <a href="?">$services.localization.render('launchpad.allapps')</a> | <a href="?filter=my">$services.localization.render('launchpad.myapps')</a>
+  | <a href="?filter=recommended">$services.localization.render('launchpad.recommended')</a>
+  | <a href="$xwiki.getURL('Launchpad.Bookmarks', 'get')">$services.localization.render('launchpad.bookmarks')</a>
+  #set($recordNames = $services.query.xwql("select distinct doc.fullName from Document doc, doc.object(Launchpad.Code.AppClass) as app where doc.fullName <> 'Launchpad.Code.AppTemplate'").execute())
+  #set($cats = [])
+  #foreach($recordName in $recordNames)
+    #set($recordDoc = $xwiki.getDocument($recordName))
+    #if($recordDoc)
+    #foreach($o in $recordDoc.getObjects('Launchpad.Code.AppClass'))
+      #set($c = "$!{o.getProperty('category').value}")
+      #if($c != '' && !$cats.contains($c)) #set($discard = $cats.add($c)) #end
+    #end
+    #end
+  #end
+  #foreach($c in $cats)
+    | <a href="?category=$escapetool.url($c)">$escapetool.xml($c)</a>
+  #end
+</div>
+#if($allowSuggestions || $isAdmin)
+<div class="lp-admin">
+  #if($allowSuggestions && $xcontext.user != 'XWiki.XWikiGuest')<a href="$xwiki.getURL('Launchpad.Suggestions.WebHome')">$services.localization.render('launchpad.suggest')</a>#end
+  #if($isAdmin)
+  | <a href="$xwiki.getURL('Launchpad.AppList')">$services.localization.render('launchpad.manage')</a>
+  | <a href="$xwiki.getURL('Launchpad.BulkEdit')">$services.localization.render('launchpad.bulkedit')</a>
+  | <a href="$xwiki.getURL('Launchpad.Suggestions.WebHome')">$services.localization.render('launchpad.suggestions')</a>
+  | <a href="$xwiki.getURL('XWiki.XWikiPreferences', 'admin', 'editor=globaladmin&section=Launchpad')">$services.localization.render('launchpad.settings')</a>
+  #end
+</div>
+#end
+{{/html}}
+
+{{include reference="Launchpad.Code.Tiles" /}}
+{{/velocity}}
+

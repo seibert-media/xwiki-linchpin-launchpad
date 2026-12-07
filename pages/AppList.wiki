@@ -1,0 +1,9 @@
+{{velocity}}
+#set($isAdmin = $xwiki.hasAccessLevel('edit', $xcontext.user, 'Launchpad.WebHome'))
+#if($isAdmin)
+[[$services.localization.render('launchpad.bulkedit')>>Launchpad.BulkEdit]] · [[$services.localization.render('launchpad.suggestions')>>Launchpad.Suggestions.WebHome]] · [[$services.localization.render('launchpad.settings')>>path:$xwiki.getURL('XWiki.XWikiPreferences', 'admin', 'editor=globaladmin&section=Launchpad')]]
+#end
+{{/velocity}}
+
+{{liveData id="launchpadApps" source="liveTable" properties="doc.title,title,url,category,label,visibleGroups,mandatory,recommended,linkStatus,_actions" sourceParameters="className=Launchpad.Code.AppClass&translationPrefix=launchpad.livetable." limit="15" /}}
+

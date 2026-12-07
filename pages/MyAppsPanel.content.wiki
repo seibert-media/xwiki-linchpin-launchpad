@@ -1,0 +1,5 @@
+{{velocity}}
+#panelheader($services.localization.render('launchpad.myapps'))
+{{apps filter="my"/}}
+#panelfooter()
+{{/velocity}}

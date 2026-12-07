@@ -1,0 +1,50 @@
+{{velocity}}
+#set($isAdmin = $xwiki.hasAccessLevel('admin', $xcontext.user, 'XWiki.XWikiPreferences'))
+#if(!$isAdmin)
+{{warning}}Administrators only.{{/warning}}
+#else
+One-time migration from the flat ##Spike## space of Launchpad 0.2.0: objects of the old classes are copied to the new classes under ##Launchpad.Code## and the old objects removed. Pages are not moved; records may live anywhere. Run it once after the upgrade to 0.3.0, then point the wiki preference ##rightPanels## at ##Launchpad.Code.MyAppsPanel## and delete what is left of ##Spike##.
+
+#set($classes = {'Spike.AppClass': 'Launchpad.Code.AppClass', 'Spike.FavoriteClass': 'Launchpad.Code.FavoriteClass', 'Spike.UserPrefsClass': 'Launchpad.Code.UserPrefsClass', 'Spike.SuggestionClass': 'Launchpad.Code.SuggestionClass'})
+#set($props = {'Spike.AppClass': ['title', 'url', 'description', 'icon', 'category', 'label', 'visibleGroups', 'mandatory', 'recommended', 'recommendedFor', 'linkStatus'], 'Spike.FavoriteClass': ['appTitle'], 'Spike.UserPrefsClass': ['department'], 'Spike.SuggestionClass': ['title', 'url', 'description', 'status', 'suggestedBy']})
+#set($run = ($request.getMethod() == 'POST' && $services.csrf.isTokenValid($request.form_token)))
+#set($total = 0)
+#foreach($entry in $classes.entrySet())
+#set($oldClass = $entry.key)
+#set($newClass = $entry.value)
+#set($names = $services.query.xwql("select distinct doc.fullName from Document doc, doc.object($oldClass) as o").execute())
+
+=== $oldClass → $newClass: $names.size() page(s) ===
+
+#foreach($n in $names)
+#set($d = $xwiki.getDocument($n))
+#if($d && $n != 'Spike.AppTemplate')
+#set($olds = $d.getObjects($oldClass))
+#if($run)
+#foreach($old in $olds)
+#set($new = $d.newObject($newClass))
+#foreach($p in $props.get($oldClass))
+#set($discard = $new.set($p, $old.getValue($p)))
+#end
+#set($discard = $d.removeObject($old))
+#set($total = $total + 1)
+#end
+#set($discard = $d.save("Migrated $oldClass objects to $newClass"))
+* $n: $olds.size() object(s) migrated
+#else
+* $n: $olds.size() object(s)
+#end
+#end
+#end
+#end
+
+#if($run)
+{{info}}Done: $total object(s) migrated.{{/info}}
+#else
+{{html}}
+<form method="post" action="$doc.getURL('view')"><input type="hidden" name="form_token" value="$services.csrf.token" /><button type="submit" class="btn btn-primary">Migrate now</button></form>
+{{/html}}
+#end
+#end
+{{/velocity}}
+

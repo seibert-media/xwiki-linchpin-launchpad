@@ -1,0 +1,70 @@
+{{velocity}}
+#set($discard = $xwiki.ssx.use('Launchpad.Code.StyleSheet'))
+#set($fields = ['category', 'label', 'visibleGroups', 'recommendedFor', 'mandatory', 'recommended'])
+#set($isAdmin = $xwiki.hasAccessLevel('edit', $xcontext.user, 'Launchpad.WebHome'))
+#if(!$isAdmin)
+{{warning}}$services.localization.render('launchpad.adminonly'){{/warning}}
+#else
+#if($request.getMethod() == 'POST' && $services.csrf.isTokenValid($request.form_token))
+#set($targets = $request.getParameterValues('targets'))
+#set($count = 0)
+#if($targets)
+#foreach($t in $targets)
+#set($d = $xwiki.getDocument($t))
+#set($o = $d.getObject('Launchpad.Code.AppClass'))
+#if($o && $d.hasAccessLevel('edit'))
+#set($changed = false)
+#foreach($f in $fields)
+#set($applyKey = "apply_$f")
+#if("$!{request.getParameter($applyKey)}" == '1')
+#set($discard = $o.set($f, "$!{request.getParameter($f)}"))
+#set($changed = true)
+#end
+#end
+#if($changed)
+#set($discard = $d.save('Bulk edit'))
+#set($count = $count + 1)
+#end
+#end
+#end
+#end
+{{info}}$services.localization.render('launchpad.bulkedit.updated', [$count]){{/info}}
+#end
+#set($recordNames = $services.query.xwql("select distinct doc.fullName from Document doc, doc.object(Launchpad.Code.AppClass) as app where doc.fullName <> 'Launchpad.Code.AppTemplate' order by doc.fullName").execute())
+{{html}}
+<form method="post" action="$doc.getURL('view')" class="xform lp-bulk">
+<input type="hidden" name="form_token" value="$services.csrf.token" />
+<table class="lp-bulk-table">
+<thead><tr><th></th><th>$escapetool.xml($xwiki.getClass("Launchpad.Code.AppClass").get("title").prettyName)</th>#foreach($f in $fields)<th>$escapetool.xml($xwiki.getClass("Launchpad.Code.AppClass").get($f).prettyName)</th>#end</tr></thead>
+<tbody>
+#foreach($recordName in $recordNames)
+#set($d = $xwiki.getDocument($recordName))
+#if($d)
+#set($o = $d.getObject('Launchpad.Code.AppClass'))
+#if($o)
+<tr><td><input type="checkbox" name="targets" value="$escapetool.xml($recordName)" /></td><td><a href="$d.getURL()">$escapetool.xml("$!{o.getValue('title')}")</a></td>#foreach($f in $fields)<td>$escapetool.xml("$!{o.getValue($f)}")</td>#end</tr>
+#end
+#end
+#end
+</tbody>
+</table>
+<fieldset class="lp-bulk-fields">
+<legend>$services.localization.render('launchpad.bulkedit.apply')</legend>
+#foreach($f in $fields)
+<div class="lp-bulk-field">
+<label><input type="checkbox" name="apply_$f" value="1" /> $escapetool.xml($xwiki.getClass("Launchpad.Code.AppClass").get($f).prettyName)</label>
+#if($f == 'mandatory' || $f == 'recommended')
+<select name="$f"><option value="0">$services.localization.render('launchpad.no')</option><option value="1">$services.localization.render('launchpad.yes')</option></select>
+#else
+<input type="text" name="$f" />
+#end
+</div>
+#end
+</fieldset>
+<button type="submit" class="btn btn-primary">$services.localization.render('launchpad.bulkedit.submit')</button>
+</form>
+{{/html}}
+#end
+{{/velocity}}
+
+

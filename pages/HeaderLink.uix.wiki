@@ -1,0 +1,7 @@
+{{velocity}}
+#set($config = $xwiki.getDocument('Launchpad.Code.Config'))
+#if("$!{config.getValue('showHeaderLink')}" == '1' && $xwiki.hasAccessLevel('view', $xcontext.user, 'Launchpad.WebHome'))
+#set($discard = $xwiki.ssx.use('Launchpad.Code.StyleSheet'))
+{{html clean="false"}}<div class="lp-header"><a id="lp-header-link" href="$xwiki.getURL('Launchpad.WebHome')" title="$services.localization.render('launchpad.title')">$services.icon.renderHTML('world') $services.localization.render('launchpad.title')</a></div>{{/html}}
+#end
+{{/velocity}}

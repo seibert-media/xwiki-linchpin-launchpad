@@ -1,0 +1,1 @@
+Technical pages of the Launchpad: classes, sheets, templates, the macro, the stylesheet, the scheduler job and the UI extensions. Hidden by convention; the app itself is [[Launchpad.WebHome]].

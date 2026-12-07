@@ -1,0 +1,1 @@
+The `apps` wiki macro. The body lives in the object's `code` property (Objects view), not in this page content.

@@ -1,0 +1,116 @@
+{{velocity}}
+#set($discard = $xwiki.ssx.use('Launchpad.Code.StyleSheet'))
+#set($isAdmin = $xwiki.hasAccessLevel('edit', $xcontext.user, 'Launchpad.WebHome'))
+#set($isGuest = ($xcontext.user == 'XWiki.XWikiGuest'))
+#set($config = $xwiki.getDocument('Launchpad.Code.Config'))
+#set($allowSuggestions = ("$!{config.getValue('allowSuggestions')}" == '1'))
+#set($message = '')
+#if($request.getMethod() == 'POST' && $services.csrf.isTokenValid($request.form_token))
+#if($request.action == 'suggest' && !$isGuest && $allowSuggestions)
+#set($title = "$!{request.title}")
+#set($title = $title.trim())
+#set($url = "$!{request.url}")
+#set($url = $url.trim())
+#if($title != '' && $url != '')
+#set($slug = $title.replaceAll('[^A-Za-z0-9]+', ''))
+#if($slug == '')#set($slug = "S$datetool.systemTime")#end
+#set($sdoc = $xwiki.getDocument("Launchpad.Suggestions.$slug"))
+#if(!$sdoc.isNew())#set($sdoc = $xwiki.getDocument("Launchpad.Suggestions.${slug}$datetool.systemTime"))#end
+#set($so = $sdoc.newObject('Launchpad.Code.SuggestionClass'))
+#set($discard = $so.set('title', $title))
+#set($discard = $so.set('url', $url))
+#set($discard = $so.set('description', "$!{request.description}"))
+#set($discard = $so.set('status', 'new'))
+#set($discard = $so.set('suggestedBy', $xcontext.user))
+#set($discard = $sdoc.setTitle($title))
+#set($discard = $sdoc.save('App suggested'))
+#set($message = $services.localization.render('launchpad.suggest.thanks'))
+#else
+#set($message = $services.localization.render('launchpad.suggest.required'))
+#end
+#elseif($isAdmin && ($request.action == 'publish' || $request.action == 'reject'))
+#set($sdoc = $xwiki.getDocument("$!{request.page}"))
+#set($so = $sdoc.getObject('Launchpad.Code.SuggestionClass'))
+#if($so)
+#if($request.action == 'publish')
+#set($t = "$!{so.getValue('title')}")
+#set($slug = $t.replaceAll('[^A-Za-z0-9]+', ''))
+#if($slug == '')#set($slug = "App$datetool.systemTime")#end
+#set($rdoc = $xwiki.getDocument("Launchpad.${slug}.WebHome"))
+#if($rdoc.isNew())
+#set($ro = $rdoc.newObject('Launchpad.Code.AppClass'))
+#set($discard = $ro.set('title', $t))
+#set($discard = $ro.set('url', "$!{so.getValue('url')}"))
+#set($discard = $ro.set('description', "$!{so.getValue('description')}"))
+#set($discard = $rdoc.setTitle($t))
+#set($discard = $rdoc.save('Published from a suggestion'))
+#set($message = "$services.localization.render('launchpad.suggest.published') [[$escapetool.xml($t)>>$rdoc.fullName]]")
+#else
+#set($message = $services.localization.render('launchpad.suggest.exists'))
+#end
+#set($discard = $so.set('status', 'published'))
+#else
+#set($discard = $so.set('status', 'rejected'))
+#set($message = $services.localization.render('launchpad.suggest.rejected'))
+#end
+#set($discard = $sdoc.save("Suggestion $request.action"))
+#end
+#end
+#end
+#if($message != '')
+{{info}}$message{{/info}}
+#end
+#if($isGuest)
+{{warning}}$services.localization.render('launchpad.loginrequired'){{/warning}}
+#elseif($allowSuggestions)
+
+== $services.localization.render('launchpad.suggest') ==
+
+{{html}}
+<form method="post" action="$doc.getURL('view')" class="xform lp-suggest">
+<input type="hidden" name="form_token" value="$services.csrf.token" />
+<input type="hidden" name="action" value="suggest" />
+<dl>
+<dt><label for="lp-s-title">$services.localization.render('launchpad.suggest.title')</label></dt><dd><input id="lp-s-title" type="text" name="title" required="required" /></dd>
+<dt><label for="lp-s-url">$services.localization.render('launchpad.suggest.url')</label></dt><dd><input id="lp-s-url" type="url" name="url" required="required" placeholder="https://" /></dd>
+<dt><label for="lp-s-desc">$services.localization.render('launchpad.suggest.description')</label></dt><dd><textarea id="lp-s-desc" name="description" rows="3"></textarea></dd>
+</dl>
+<button type="submit" class="btn btn-primary">$services.localization.render('launchpad.suggest.submit')</button>
+</form>
+{{/html}}
+#else
+{{info}}$services.localization.render('launchpad.suggest.disabled'){{/info}}
+#end
+#if($isAdmin)
+
+== $services.localization.render('launchpad.suggestions') ==
+
+#set($names = $services.query.xwql("select doc.fullName from Document doc, doc.object(Launchpad.Code.SuggestionClass) as s order by doc.creationDate desc").execute())
+#if($names.isEmpty())
+$services.localization.render('launchpad.suggestions.none')
+#else
+{{html}}
+<table class="lp-suggestions">
+<thead><tr><th>$services.localization.render('launchpad.suggest.title')</th><th>$services.localization.render('launchpad.suggest.url')</th><th>$services.localization.render('launchpad.suggest.description')</th><th>$services.localization.render('launchpad.suggest.by')</th><th>$services.localization.render('launchpad.suggest.status')</th><th></th></tr></thead>
+<tbody>
+#foreach($n in $names)
+#set($sd = $xwiki.getDocument($n))
+#set($so = $sd.getObject('Launchpad.Code.SuggestionClass'))
+#if($so)
+<tr>
+<td><a href="$sd.getURL()">$escapetool.xml("$!{so.getValue('title')}")</a></td>
+<td><a href="$escapetool.xml("$!{so.getValue('url')}")">$escapetool.xml("$!{so.getValue('url')}")</a></td>
+<td>$escapetool.xml("$!{so.getValue('description')}")</td>
+<td>$xwiki.getUserName("$!{so.getValue('suggestedBy')}")</td>
+<td>$escapetool.xml("$!{so.getValue('status')}")</td>
+<td>#if("$!{so.getValue('status')}" == 'new')<form method="post" action="$doc.getURL('view')" class="lp-inline-form"><input type="hidden" name="form_token" value="$services.csrf.token" /><input type="hidden" name="page" value="$escapetool.xml($n)" /><button name="action" value="publish" class="btn btn-primary btn-xs">$services.localization.render('launchpad.suggest.publish')</button> <button name="action" value="reject" class="btn btn-default btn-xs">$services.localization.render('launchpad.suggest.reject')</button></form>#end</td>
+</tr>
+#end
+#end
+</tbody>
+</table>
+{{/html}}
+#end
+#end
+{{/velocity}}
+

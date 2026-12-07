@@ -1,0 +1,5 @@
+{{velocity}}
+[[$services.localization.render("launchpad.manage")>>Launchpad.AppList]] · [[$services.localization.render("launchpad.bulkedit")>>Launchpad.BulkEdit]] · [[$services.localization.render("launchpad.suggestions")>>Launchpad.Suggestions.WebHome]]
+{{/velocity}}
+
+{{include reference="Launchpad.Code.LinkCheck" /}}

@@ -1,0 +1,28 @@
+{{velocity}}
+#if($doc.fullName == $xcontext.user)
+#set($discard = $xwiki.ssx.use('Launchpad.Code.StyleSheet'))
+#set($prefs = $xwiki.getDocument($xcontext.userReference).getObject('Launchpad.Code.UserPrefsClass'))
+#set($department = '')
+#if($prefs)#set($department = "$!{prefs.getValue('department')}")#end
+
+== $services.localization.render('launchpad.preferences') ==
+
+{{html}}
+<form method="post" action="$xwiki.getURL('Launchpad.Preferences')" class="xform lp-prefs">
+<input type="hidden" name="form_token" value="$services.csrf.token" />
+<input type="hidden" name="xredirect" value="$doc.getURL('view', 'category=launchpad')" />
+<dl>
+<dt><label for="lp-department">$services.localization.render('launchpad.department')</label></dt>
+<dd><input id="lp-department" type="text" name="department" value="$escapetool.xml($department)" /><span class="xHint">$services.localization.render('launchpad.department.hint')</span></dd>
+</dl>
+<button type="submit" class="btn btn-primary">$services.localization.render('launchpad.save')</button>
+</form>
+{{/html}}
+
+== $services.localization.render('launchpad.myapps') ==
+
+{{apps filter="my"/}}
+#else
+{{info}}$services.localization.render('launchpad.preferences.ownprofile'){{/info}}
+#end
+{{/velocity}}

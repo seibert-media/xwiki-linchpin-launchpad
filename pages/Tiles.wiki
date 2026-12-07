@@ -1,0 +1,91 @@
+{{velocity}}
+#set($config = $xwiki.getDocument('Launchpad.Code.Config'))
+#set($newDays = "$!{config.getValue('newDays')}")
+#if($newDays == '')#set($newDays = 21)#else#set($newDays = $numbertool.toNumber($newDays).intValue())#end
+#set($newSince = $datetool.systemTime - $newDays * 86400000)
+#set($recordNames = $services.query.xwql("select distinct doc.fullName from Document doc, doc.object(Launchpad.Code.AppClass) as app where doc.fullName <> 'Launchpad.Code.AppTemplate' order by doc.fullName").execute())
+#set($q = "$!{tilesQuery}")
+#set($q = $q.toLowerCase())
+#set($cat = "$!{tilesCategory}")
+#set($tilesFilter = "$!{tilesFilter}")
+#if($tilesFilter == '')#set($tilesFilter = "$!{xcontext.macro.params.filter}")#end
+#set($onlyMy = $tilesFilter == 'my')
+#set($onlyRecommended = $tilesFilter == 'recommended')
+#set($onlyMandatory = $tilesFilter == 'mandatory')
+#set($userDoc = $xwiki.getDocument($xcontext.userReference))
+#set($favs = [])
+#foreach($f in $userDoc.getObjects('Launchpad.Code.FavoriteClass'))
+#set($favTitle = $f.getValue('appTitle'))
+#set($discard = $favs.add("$!{favTitle}"))
+#end
+#set($department = '')
+#set($prefs = $userDoc.getObject('Launchpad.Code.UserPrefsClass'))
+#if($prefs)#set($department = "$!{prefs.getValue('department')}")#end
+#set($department = $department.trim().toLowerCase())
+#set($backURL = $request.getRequestURI())
+#set($discard = $xwiki.ssx.use('Launchpad.Code.StyleSheet'))
+#set($discard = $xwiki.jsx.use('Launchpad.Code.StarScript'))
+
+{{html}}
+<div class="lp-grid">
+#foreach($recordName in $recordNames)
+#set($recordDoc = $xwiki.getDocument($recordName))
+#if($recordDoc)
+#foreach($o in $recordDoc.getObjects('Launchpad.Code.AppClass'))
+#set($title = "$!{o.getValue('title')}")
+#set($desc = "$!{o.getValue('description')}")
+#set($url = "$!{o.getValue('url')}")
+#set($icon = "$!{o.getValue('icon')}")
+#set($label = "$!{o.getValue('label')}")
+#set($groups = "$!{o.getValue('visibleGroups')}")
+#set($category = "$!{o.getValue('category')}")
+#set($mandatory = ("$!{o.getValue('mandatory')}" == '1'))
+#set($recommended = ("$!{o.getValue('recommended')}" == '1'))
+#set($recFor = "$!{o.getValue('recommendedFor')}")
+#if(!$recommended && $department != '' && $recFor != '')
+#foreach($d in $recFor.split(','))
+#if($d.trim().toLowerCase() == $department)#set($recommended = true)#end
+#end
+#end
+#set($linkStatus = "$!{o.getValue('linkStatus')}")
+#set($linkBroken = ($linkStatus != '' && !$linkStatus.startsWith('2') && !$linkStatus.startsWith('3')))
+#set($isFav = $favs.contains($title))
+#set($inMy = ($isFav || $mandatory))
+#set($tags = $recordDoc.getTagList())
+#set($likes = $services.like.getLikes($recordDoc.documentReference).orElse(0))
+#set($isNew = ($recordDoc.creationDate.getTime() > $newSince))
+#set($titleLc = $title.toLowerCase())
+#set($descLc = $desc.toLowerCase())
+#set($visible = ($groups == ''))
+#if(!$visible)
+#foreach($g in $groups.split(','))
+#if($xwiki.getUser().isUserInGroup($g.trim()))#set($visible = true)#end
+#end
+#end
+#if($visible && (!$onlyMy || $inMy) && (!$onlyRecommended || $recommended) && (!$onlyMandatory || $mandatory) && ($cat == '' || $category == $cat) && ($q == '' || $titleLc.contains($q) || $descLc.contains($q)))
+<div class="lp-tile#if($mandatory) lp-tile-mandatory#end">
+#set($iconUrl = '')
+#if($icon != '' && $recordDoc.getAttachment($icon))#set($iconUrl = $recordDoc.getAttachmentURL($icon, 'download', 'width=64&height=64&keepAspectRatio=true'))#end
+<div class="lp-icon">#if($iconUrl != '')<img src="$iconUrl" alt="" />#elseif($icon != '')$escapetool.xml($icon)#elseif($title != '')$escapetool.xml($title.substring(0,1))#else?#end</div>
+<div class="lp-body">
+<a class="lp-title" href="$escapetool.xml($url)">$escapetool.xml($title)</a>#if($linkBroken) <span class="lp-broken" title="$services.localization.render('launchpad.linkbroken'): $escapetool.xml($linkStatus)">&#9888;</span>#end
+<div class="lp-desc">$escapetool.xml($desc)</div>
+#if($label != '')<span class="lp-label">$escapetool.xml($label)</span>#end
+#if($mandatory)<span class="lp-badge lp-mandatory">$services.localization.render('launchpad.mandatory')</span>#end
+#if($recommended)<span class="lp-badge lp-recommended">$services.localization.render('launchpad.recommended')</span>#end
+#foreach($tag in $tags)<a class="lp-tag" href="$xwiki.getURL('Main.Tags', 'view', "do=viewTag&tag=$escapetool.url($tag)")">$escapetool.xml($tag)</a>#end
+#if($isNew)<span class="lp-new">$services.localization.render('launchpad.new')</span>#end
+#if($likes > 0)<span class="lp-likes" title="likes">&#9829; $likes</span>#end
+<a class="lp-more" href="$recordDoc.getURL()" title="details">&#8230;</a>
+</div>
+#if($mandatory)<span class="lp-star lp-star-on lp-star-locked" title="$services.localization.render('launchpad.mandatory')">&#9733;</span>#else<a class="lp-star#if($isFav) lp-star-on#end" title="$services.localization.render('launchpad.favourite')" href="$xwiki.getURL('Launchpad.Code.Favorite','view',"app=$escapetool.url($title)&back=$escapetool.url($backURL)")">&#9733;</a>#end
+</div>
+#end
+#end
+#end
+#end
+</div>
+{{/html}}
+
+{{/velocity}}
+

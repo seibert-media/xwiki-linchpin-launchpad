@@ -1,0 +1,7 @@
+.env
+.idea/
+*.iml
+.DS_Store
+
+# Extracted XAR, regenerated on demand
+launchpad/
